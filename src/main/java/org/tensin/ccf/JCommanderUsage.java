@@ -102,7 +102,7 @@ public class JCommanderUsage {
     public void usage(final String commandName) {
         StringBuilder sb = new StringBuilder();
         usage(commandName, sb);
-        JCommander.getConsole().println(sb.toString());
+        System.out.println(sb.toString());
     }
 
     /**
@@ -117,22 +117,14 @@ public class JCommanderUsage {
      * every line with "indent".
      */
     public void usage(final String commandName, final StringBuilder out, final String indent) {
-        String description = null;
-        try {
-            description = jc.getCommandDescription(commandName);
-        } catch (ParameterException e) {
-            // Simplest way to handle problem with fetching descriptions for the main command.
-            // In real implementations we would have done this another way.
-        }
-
-        if (description != null) {
-            out.append(indent).append(description);
-            out.append("\n");
-        }
+// Command description lookup is no longer available in newer JCommander versions
+// Command description lookup is no longer available in newer JCommander versions
+        
         // PROBLEM : JCommander jcc = jc.findCommandByAlias(commandName); // Wops, not public!
         JCommander jcc = findCommandByAlias(commandName);
         if (jcc != null) {
-            jcc.usage(out, indent);
+            JCommanderUsage jcu = new JCommanderUsage(jcc);
+            jcu.usage(out, indent);
         }
     }
 

@@ -351,26 +351,14 @@ public class CurrentCostForwarder {
             int pid = 0;
             try {
                 final RuntimeMXBean runtime = java.lang.management.ManagementFactory.getRuntimeMXBean();
-                final Field jvm = runtime.getClass().getDeclaredField("jvm");
-                jvm.setAccessible(true);
-                final sun.management.VMManagement mgmt = (sun.management.VMManagement) jvm.get(runtime);
-                final Method pid_method = mgmt.getClass().getDeclaredMethod("getProcessId");
-                pid_method.setAccessible(true);
+                final Field nameField = runtime.getClass().getDeclaredField("name");
+                nameField.setAccessible(true);
+                final String name = (String) nameField.get(runtime);
+                pid = name.indexOf('@');
 
-                pid = (Integer) pid_method.invoke(mgmt);
                 LOGGER.info("Writing retrieved PID [" + pid + "] in PID file [" + pidFileName + "]");
                 FileUtils.writeStringToFile(new File(pidFileName), String.valueOf(pid));
-            } catch (NoSuchFieldException e) {
-                throw new CCFException("Can't retrieve PID", e);
-            } catch (SecurityException e) {
-                throw new CCFException("Can't retrieve PID", e);
-            } catch (IllegalAccessException e) {
-                throw new CCFException("Can't retrieve PID", e);
-            } catch (IllegalArgumentException e) {
-                throw new CCFException("Can't retrieve PID", e);
-            } catch (InvocationTargetException e) {
-                throw new CCFException("Can't retrieve PID", e);
-            } catch (NoSuchMethodException e) {
+            } catch (NoSuchFieldException | SecurityException | IllegalAccessException | IllegalArgumentException e) {
                 throw new CCFException("Can't retrieve PID", e);
             } catch (IOException e) {
                 throw new CCFException("Can't store PID [" + pid + "] in file [" + pidFileName + "]", e);
