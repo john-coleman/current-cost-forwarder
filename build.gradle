@@ -96,43 +96,22 @@ jacocoTestReport {
         xml.required = true
         csv.required = true
     }
-    classDirectories.from fileTree(dir: 'build/classes/java/main', include: '**/*.class')
-    sourceDirectories.from sourceSets.test.java.srcDirs
-    executionData.from file("build/jacoco/test.exec")
+}
 
-    doLast {
-        def xmlReport = file('build/reports/jacoco/test/jacocoTestReport.xml')
-        if (!xmlReport.exists()) {
-            println "Jacoco XML report not found. Skipping coverage check."
-            return
-        }
-
-        def content = xmlReport.getText('UTF-8')
-        def regex = /<counter type="LINE" missed="(\d+)" covered="(\d+)"/
-        def matcher = content =~ regex
-
-        if (matcher.matches()) {
-            int totalMissed = 0
-            int totalCovered = 0
-            matcher.each { match ->
-                totalMissed += match[0][1].toInteger()
-                totalCovered += match[0][2].toInteger()
+jacocoTestCoverageVerification {
+    dependsOn jacocoTestReport
+    violationRules {
+        rule {
+            limit {
+                counter = 'LINE'
+                minimum = 0.80
             }
-            
-            def coverage = (totalMissed == 0) ? 1.0 : (1.0 - (totalMissed.toDouble() / (totalMissed + totalCovered).toDouble()))
-            
-            println "--- Coverage Report ---"
-            println "Total Lines: ${totalMissed + totalCovered}"
-            println "Lines Covered: ${totalCovered}"
-            println "Line Coverage: %.2f%%".format(coverage * 100)
-
-            if (coverage < 0.80) {
-                throw new GradleException("Coverage is below 80% threshold! Actual coverage: %.2f%%".format(coverage * 100))
-            }
-        } else {
-            println "Could not find line counter in Jacoco XML report."
         }
     }
+}
+
+tasks.register('testWithCoverage') {
+    dependsOn test, jacocoTestCoverageVerification
 }
 
 tasks.withType(JavaCompile).configureEach {
