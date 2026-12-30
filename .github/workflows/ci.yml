@@ -23,11 +23,8 @@ jobs:
     - name: Gradle Wrapper
       uses: gradle/gradle-build-action@v3
 
-    - name: Run Unit Tests and Generate Jacoco Report
-      run: ./gradlew clean test jacocoTestReport
-
-    - name: Check Test Coverage
-      run: ./gradlew test
+    - name: Run Unit Tests with Coverage Enforcement
+      run: ./gradlew clean testWithCoverage
 
     - name: Build Assembly JAR
       run: ./gradlew zip
