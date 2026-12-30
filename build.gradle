@@ -107,6 +107,18 @@ jacocoTestCoverageVerification {
                 minimum = 0.80
             }
         }
+        rule {
+            limit {
+                counter = 'METHOD'
+                minimum = 0.80
+            }
+        }
+        rule {
+            limit {
+                counter = 'BRANCH'
+                minimum = 0.70
+            }
+        }
     }
 }
 
