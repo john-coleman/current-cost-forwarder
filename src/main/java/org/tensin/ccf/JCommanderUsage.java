@@ -118,8 +118,6 @@ public class JCommanderUsage {
      */
     public void usage(final String commandName, final StringBuilder out, final String indent) {
 // Command description lookup is no longer available in newer JCommander versions
-// Command description lookup is no longer available in newer JCommander versions
-        
         // PROBLEM : JCommander jcc = jc.findCommandByAlias(commandName); // Wops, not public!
         JCommander jcc = findCommandByAlias(commandName);
         if (jcc != null) {
