@@ -304,33 +304,36 @@ public class CurrentCostReader extends Thread {
      *
      * @param currentDeviceName
      *            the current device name
-     * @return the file input stream
+     * @return true if device was successfully opened, false otherwise
      */
-    public FileInputStream initFileInputStreamDevice(final String currentDeviceName) {
+    public boolean initFileInputStreamDevice(final String currentDeviceName) {
         final File device = new File(currentDeviceName);
         FileInputStream fis = null;
-        if (!device.exists()) {
-            if (showErrorMessagesOnInit) {
-                LOGGER.error("Specified device not found [" + currentDeviceName + "]");
-                showErrorMessagesOnInit = false;
-            }
-        } else if (!device.canRead()) {
-            if (showErrorMessagesOnInit) {
-                LOGGER.error("Specified device can't be read [" + currentDeviceName + "], please check permissions (e.g., 'sudo chmod a+r " + currentDeviceName
-                        + "')");
-                showErrorMessagesOnInit = false;
-            }
-        } else {
-            try {
+        try {
+            if (device.exists() && device.canRead()) {
                 fis = new FileInputStream(device);
                 LOGGER.info("Now connected on specified device [" + currentDeviceName + "]");
-            } catch (final IOException e) {
-                LOGGER.error("Error while opening device [" + currentDeviceName + "]", e);
-                showErrorMessagesOnInit = true;
-                fis = null;
+                return true;
+            } else if (!device.exists()) {
+                if (showErrorMessagesOnInit) {
+                    LOGGER.error("Specified device not found [" + currentDeviceName + "]");
+                    showErrorMessagesOnInit = false;
+                }
+                return false;
+            } else if (!device.canRead()) {
+                if (showErrorMessagesOnInit) {
+                    LOGGER.error("Specified device can't be read [" + currentDeviceName + "], please check permissions (e.g., 'sudo chmod a+r " + currentDeviceName
+                            + "')");
+                    showErrorMessagesOnInit = false;
+                }
+                return false;
             }
+        } catch (final IOException e) {
+            LOGGER.error("Error while opening device [" + currentDeviceName + "]", e);
+            showErrorMessagesOnInit = true;
+            fis = null;
         }
-        return fis;
+        return fis != null;
     }
 
     /**
@@ -401,7 +404,6 @@ public class CurrentCostReader extends Thread {
             int r;
             StringBuilder sb = new StringBuilder();
             while ((r = fis.read()) != -1) {
-                LOGGER.trace("Received character [" + (char) r + "] (" + r + ")");
                 if (isTrameEnded(r, sb)) {
                     process(sb.toString());
                     sb = new StringBuilder();
@@ -411,11 +413,8 @@ public class CurrentCostReader extends Thread {
             }
         } catch (final IOException e) {
             LOGGER.error("I/O Error while reading device [" + deviceName + "]", e);
-        } catch (final Exception e) {
-            LOGGER.error("Error while reading device [" + deviceName + "]", e);
         } finally {
             IOUtils.closeQuietly(fis);
-            showErrorMessagesOnInit = true;
         }
     }
 
@@ -441,8 +440,8 @@ public class CurrentCostReader extends Thread {
                     fis = null; // important (the read() method is a continuous loop, will only exit if/when there is a problem (device unplugged > I/O exception
                     // internally catched into read())
                 } else {
-                    fis = initFileInputStreamDevice(deviceName);
-                    if (fis == null) {
+                    final boolean success = initFileInputStreamDevice(deviceName);
+                    if (!success) {
                         TimeHelper.wait(getReconnectionTimeout());
                     }
                 }

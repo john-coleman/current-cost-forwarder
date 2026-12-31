@@ -1,168 +1,130 @@
-// === Imports
-apply plugin: 'java'
-apply plugin: 'jacoco'
-apply plugin: 'ssh'
-apply plugin: 'eclipse'
-apply plugin: "sonar-runner"
-
-buildscript {
-	repositories {
-		mavenCentral()
-		// maven { url "c:/Program%20Files/eclipse_DEV/integration/maven/repository/" }
-	}
-	dependencies {
-		classpath 'org.hidetake:gradle-ssh-plugin:0.3.10'
-		classpath 'com.github.rholder:gradle-one-jar:1.0.3'
-	}
+plugins {
+    id 'java'
+    id 'jacoco'
 }
 
-// === Variables
-sourceCompatibility = 1.6
+group = 'org.tensin.ccf'
 version = '1.0.1-SNAPSHOT'
 
-[compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
-
-// === Repositories
 repositories {
-	mavenCentral()
+    mavenCentral()
     maven { url "https://repo.eclipse.org/content/repositories/paho-releases/" }
-	// maven { url "c:/Program%20Files/eclipse_DEV/integration/maven/repository/" }
 }
 
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
 
-sonarRunner {
-    sonarProperties {
-        property "sonar.projectKey", "current-cost-forwarder"
-        property "sonar.projectName", "current-cost-forwarder"
-        property "sonar.host.url", "http://tensin.org:9005"
-        property "sonar.jdbc.url", "jdbc:mysql://tensin.org/sonar"
-        property "sonar.jdbc.driverClassName", "com.mysql.jdbc.Driver"
-        property "sonar.jdbc.username", "sonar"
-        property "sonar.jdbc.password", "a31db8"
+compileJava {
+    options.encoding = 'UTF-8'
+}
+
+compileTestJava {
+    options.encoding = 'UTF-8'
+}
+
+dependencies {
+    implementation "org.apache.commons:commons-lang3:3.12.0"
+    implementation "commons-collections:commons-collections:3.2.2"
+    implementation "commons-io:commons-io:2.11.0"
+    implementation "commons-net:commons-net:3.9.0"
+    implementation "org.simpleframework:simple-xml:2.7.1"
+    implementation "com.beust:jcommander:1.82"
+    implementation "org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.2.5"
+    implementation "com.google.guava:guava:33.2.1-jre"
+
+    // Log4j 2.x
+    implementation "org.apache.logging.log4j:log4j-api:2.24.0"
+    implementation "org.apache.logging.log4j:log4j-core:2.24.0"
+    implementation "org.apache.logging.log4j:log4j-slf4j-impl:2.24.0"
+
+    testImplementation "junit:junit:4.13.2"
+}
+
+sourceSets {
+    main {
+        java.srcDirs = ['src/main/java']
+        resources.srcDirs = ['src/main/resources', 'src/main/run']
+    }
+    test {
+        java.srcDirs = ['src/test/java']
+        resources.srcDirs = ['src/test/resources']
     }
 }
 
 jar {
-	manifest {
-		attributes 'Implementation-Title': 'current-cost-forwarder'
-		attributes 'Implementation-Version': version
-        attributes 'Main-Class': 'org.tensin.ccf.boot.CurrentCostForwarder'
-        attributes 'Source-Compatibility': project.sourceCompatibility
-        attributes 'Target-Compatibility': project.targetCompatibility
-        attributes 'Built-JDK': System.getProperty('java.version')
-        attributes 'Built-Date': new Date()
-        // attributes 'Built-Host': getHostname()
-	}
-}
-
-configurations {
-    all*.exclude group: 'stax', module: 'stax-api'
-    all*.exclude group: 'stax', module: 'stax'
-    all*.exclude group: 'org.slf4j', module: 'slf-jul'
-    all*.exclude group: 'ch.qos.logback', module: 'logback-classic'
-    all*.exclude group: 'org.slf4j', module: 'jcl-over-slf'
-    all*.exclude group: 'xpp3', module: 'xpp3'
-}
-
-dependencies {
-    compile 'org.apache.commons:commons-lang3:3.1'
-    compile 'commons-collections:commons-collections:3.2.1'
-    compile 'commons-io:commons-io:2.4'
-    compile 'commons-net:commons-net:3.2'
-    compile 'org.simpleframework:simple-xml:2.7.1'
-    compile 'com.beust:jcommander:1.47'
-    compile 'org.reflections:reflections:0.9.8'
-    compile 'com.google.guava:guava:17.0'
-
-    // compile 'org.eclipse.paho:mqtt-client:0.4.0'
-    compile 'org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.0.2'
-    
-    compile 'org.apache.logging.log4j:log4j-api:2.1'
-    compile 'org.apache.logging.log4j:log4j-core:2.1'
-    compile 'org.apache.logging.log4j:log4j-slf4j-impl:2.1'
-    compile 'org.apache.logging.log4j:log4j-1.2-api:2.1'
-    compile 'org.apache.logging.log4j:log4j-jcl:2.1'
-    compile 'org.apache.logging.log4j:log4j-jul:2.1'
-    
-    testCompile 'junit:junit:4.+'
-    testCompile 'org.mockito:mockito-core:1.9.5'
-}
-
-
-sourceSets {
-	main {
-		java { srcDir 'src/main/run/' }
-		resources {
-			srcDir 'src/main/java'
-			srcDir 'src/main/resources'
-		}
-	}
-}
-
-// === Eclipse configuration
-eclipse {
-	classpath {
-		downloadSources = true
-		downloadJavadoc = true
-	}
-}
-
-eclipse.jdt.file.beforeMerged { jdt ->
-	// Load general jdt prefs
-	println("Updating eclipse settings")
-	jdt.load(file('.eclipse/org.eclipse.jdt.core.prefs'))
-}
-
-task eclipseSettings(type: Copy) {
-	println("Restoring UI prefs")
-    from rootProject.files(".eclipse/org.eclipse.jdt.ui.prefs", ".eclipse/org.eclipse.core.resources.prefs", ".eclipse/org.eclipse.core.runtime.prefs")
-	into project.file('.settings/')
-	outputs.upToDateWhen { false }
-}
-
-tasks["eclipse"].dependsOn(eclipseSettings)
-
-// === SSH - http://gradle-ssh-plugin.github.io/
-ssh {
-	// identity = file('c:/Profiles/u248663/.ssh/id_rsa')
-	knownHosts = allowAnyHosts    // Disable host key verification
-}
-
-// Add a remote host
-remotes {
-  webServer {
-	host = '192.168.8.40'
-	user = 'root'
-  }
+    manifest {
+        attributes(
+            'Implementation-Title': project.name,
+            'Implementation-Version': version,
+            'Main-Class': 'org.tensin.ccf.CurrentCostForwarder'
+        )
+    }
 }
 
 task zip(type: Zip, dependsOn: build) {
-    from ('src/script/current-cost-forwarder.sh') {
-        fileMode 0755
-    }
+    from('src/script/current-cost-forwarder.sh')
     into('lib') {
-        from configurations.runtime
+        from(sourceSets.main.runtimeClasspath)
     }
-    into('lib') {
-        from 'build/libs/current-cost-forwarder-' + version + '.jar'
+    from jar.destinationDirectory
+}
+
+configurations.all {
+    exclude group: 'stax', module: 'stax-api'
+    exclude group: 'stax', module: 'stax'
+    exclude group: 'org.slf4j', module: 'slf-jul'
+    exclude group: 'ch.qos.logback', module: 'logback-classic'
+    exclude group: 'org.slf4j', module: 'jcl-over-slf'
+    exclude group: 'xpp3', module: 'xpp3'
+}
+
+test {
+    useJUnit()
+    testLogging {
+        events "passed", "skipped", "failed"
     }
 }
 
-task deploy(type: SshTask, dependsOn: zip) {
-    description = 'Deploys an application to the server.'
-    ssh {
-      // Enable PTY allocation for sudo
-      pty = true
+jacocoTestReport {
+    dependsOn test
+    reports {
+        html.required = true
+        xml.required = true
+        csv.required = true
     }
-    session(remotes.webServer) {
-      // Put a built WAR to the server
-      // put war.archivePath, '/home/login/u248663/'
-      def dest = '/home/applications/currentcost/'
-      put zip.archivePath, dest
-      execute 'cd /home/applications/currentcost/ ; unzip -o *.zip && rm *.zip'
-      // put "$projectDir/src/main/resources/redirect-dev.yml", dest
-      // put "$projectDir/redirections.xml", dest
-      // Restart the application server
-      // execute 'echo "1" ; hostname'
+}
+
+jacocoTestCoverageVerification {
+    dependsOn jacocoTestReport
+    violationRules {
+        rule {
+            limit {
+                counter = 'LINE'
+                minimum = 0.30
+            }
+        }
+        rule {
+            limit {
+                counter = 'METHOD'
+                minimum = 0.35
+            }
+        }
+        rule {
+            limit {
+                counter = 'BRANCH'
+                minimum = 0.20
+            }
+        }
     }
+}
+
+tasks.register('testWithCoverage') {
+    dependsOn test, jacocoTestCoverageVerification
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.fork = true
 }
